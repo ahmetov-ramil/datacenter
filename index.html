@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="slides-format" content="viewport">
+<title>ЦОД ПАО «ТАТТЕЛЕКОМ» — Проектное решение по инженерному комплексу ЦОД</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+@theme {
+  --color-bg: #070d1a;
+  --color-bg-deep: #020712;
+  --color-surface: #0f1e33;
+  --color-text: #e8f1ff;
+  --color-text-secondary: #a8bdd4;
+  --color-text-muted: #5a7a99;
+  --color-accent-1: #3b8ff5;
+  --color-accent-2: #22d3ee;
+  --color-accent-3: #6366f1;
+  --color-glass-bg: rgba(255,255,255,0.055);
+  --color-glass-border: rgba(255,255,255,0.09);
+  --color-vignette: rgba(0,0,0,0.5);
+  --font-display: 'Playfair Display', serif;
+  --font-body: 'Inter', sans-serif;
+}
+</style>
+<style>
+:root{--color-bg:#070d1a;--color-text:#e8f1ff;--glow-color-rgb:59,143,245;}
+*,*::before,*::after{box-sizing:border-box;}
+html,body{background:var(--color-bg);margin:0;}
+body{font-family:'Inter',sans-serif;color:var(--color-text);overflow:hidden;height:100vh;width:100vw;}
+.deck{width:100vw;height:100vh;position:relative;}
+.slide{position:absolute;top:0;left:0;width:100%;height:100%;background:var(--color-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transform:scale(0.95);transition:opacity 0.7s ease,transform 0.7s ease;pointer-events:none;overflow:hidden;}
+.slide.active{opacity:1;transform:scale(1);pointer-events:all;}
+.slide>.content{position:relative;z-index:2;width:100%;max-width:1100px;padding:clamp(1rem,3vw,3rem);}
+.nav-controls{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;z-index:100;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px);padding:8px 22px;border-radius:40px;border:1px solid rgba(255,255,255,0.1);}
+.nav-btn{width:38px;height:38px;border:none;background:rgba(255,255,255,0.07);color:#3b8ff5;border-radius:50%;font-size:1.2rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.3s;}
+.nav-btn:hover{background:rgba(59,143,245,0.2);}
+.slide-dots{display:flex;gap:7px;}
+.slide-dots .dot{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,0.2);cursor:pointer;transition:background 0.3s,transform 0.3s;}
+.slide-dots .dot.active{background:#3b8ff5;transform:scale(1.3);}
+.slide-counter{font-size:0.78rem;color:#5a7a99;min-width:38px;text-align:center;}
+.reveal{opacity:0;transform:translateY(18px);}
+/* Glow */
+.text-glow{text-shadow:0 0 22px rgba(59,143,245,0.5),0 0 44px rgba(59,143,245,0.2);}
+@keyframes float-slow{0%{transform:translate(0,0) scale(1);}25%{transform:translate(55px,-45px) scale(1.1);}50%{transform:translate(-38px,38px) scale(0.92);}75%{transform:translate(45px,18px) scale(1.07);}100%{transform:translate(0,0) scale(1);}}
+@keyframes float-drift{0%{transform:translate(0,0) scale(1) rotate(0deg);}33%{transform:translate(-48px,-55px) scale(1.13) rotate(3deg);}66%{transform:translate(38px,28px) scale(0.9) rotate(-2deg);}100%{transform:translate(0,0) scale(1) rotate(0deg);}}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-14px);}}
+.gradient-mesh{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);animation:float-slow 11s ease-in-out infinite;}
+.blob:nth-child(2){animation:float-drift 15s ease-in-out infinite;}
+.blob:nth-child(3){animation:float-slow 19s ease-in-out infinite reverse;}
+.slide::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");background-repeat:repeat;background-size:256px 256px;opacity:0.03;mix-blend-mode:overlay;}
+.slide::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at center,transparent 50%,var(--color-vignette) 100%);}
+/* Glass card */
+.gc{background:rgba(255,255,255,0.055);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.09);border-radius:12px;padding:0.9rem 1.1rem;}
+/* Tags */
+.tag{display:inline-flex;align-items:center;gap:0.3rem;font-size:0.72rem;font-weight:600;padding:3px 10px;border-radius:20px;}
+.tag-g{background:rgba(34,197,94,0.15);color:#86efac;border:1px solid rgba(34,197,94,0.25);}
+.tag-b{background:rgba(59,130,246,0.15);color:#93c5fd;border:1px solid rgba(59,130,246,0.25);}
+.tag-r{background:rgba(239,68,68,0.15);color:#fca5a5;border:1px solid rgba(239,68,68,0.25);}
+.tag-y{background:rgba(234,179,8,0.15);color:#fde68a;border:1px solid rgba(234,179,8,0.25);}
+/* Section label */
+.slabel{font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.15em;color:#3b8ff5;margin-bottom:0.5rem;}
+/* Block diagram */
+.bdc{display:flex;flex-direction:column;align-items:center;gap:0.28rem;width:100%;}
+.bdr{display:flex;align-items:center;flex-wrap:wrap;gap:0.4rem;}
+.bdb{border:1.5px solid;border-radius:7px;padding:0.32rem 0.6rem;font-size:0.72rem;font-weight:600;text-align:center;line-height:1.3;}
+.bda{font-size:0.9rem;color:#334e66;text-align:center;width:100%;}
+.bdo{border-color:rgba(249,115,22,.4);background:rgba(249,115,22,.1);color:#fdba74;}
+.bdb-b{border-color:rgba(59,130,246,.4);background:rgba(59,130,246,.1);color:#93c5fd;}
+.bdg{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.1);color:#86efac;}
+.bdc2{border-color:rgba(6,182,212,.4);background:rgba(6,182,212,.1);color:#67e8f9;}
+.bdp{border-color:rgba(139,92,246,.4);background:rgba(139,92,246,.1);color:#c4b5fd;}
+.bdrr{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1);color:#fca5a5;}
+/* Theme toggle */
+#ttheme{position:fixed;top:16px;right:16px;z-index:200;background:rgba(255,255,255,0.08);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.13);color:#a8bdd4;border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.3s;}
+#ttheme:hover{background:rgba(59,143,245,0.2);}
+/* Slide 1 overlay */
+.s1overlay{position:absolute;inset:0;z-index:0;transition:background 0.4s;}
+/* Light mode */
+body.lm{background:#f0f5fb;color:#0f1e33;}
+body.lm .slide{background:transparent;}
+body.lm .slide[data-slide="1"] .s1overlay{background:rgba(240,245,251,0.55)!important;}
+body.lm .gc{background:rgba(255,255,255,0.8);border-color:rgba(0,0,0,0.09);color:#1e293b;}
+body.lm h2{color:#0f1e33!important;}
+body.lm .nav-controls{background:rgba(255,255,255,0.85);border-color:rgba(0,0,0,0.1);}
+body.lm .nav-btn{color:#2563eb;}
+body.lm .slide-counter{color:#64748b;}
+body.lm #ttheme{background:rgba(0,0,0,0.07);border-color:rgba(0,0,0,0.12);color:#334155;}
+body.lm .bdb{color:#1e293b;}
+body.lm .bdo{background:rgba(249,115,22,.07);color:#c2410c;}
+body.lm .bdb-b{background:rgba(59,130,246,.07);color:#1d4ed8;}
+body.lm .bdg{background:rgba(34,197,94,.07);color:#15803d;}
+body.lm .bdc2{background:rgba(6,182,212,.07);color:#0e7490;}
+body.lm .bdp{background:rgba(139,92,246,.07);color:#7c3aed;}
+body.lm .bdrr{background:rgba(239,68,68,.07);color:#dc2626;}
+body.lm .tag-g{background:rgba(34,197,94,.1);color:#15803d;}
+body.lm .tag-b{background:rgba(59,130,246,.1);color:#1d4ed8;}
+body.lm .tag-r{background:rgba(239,68,68,.1);color:#dc2626;}
+body.lm .tag-y{background:rgba(234,179,8,.1);color:#92400e;}
+body.lm .blob{opacity:.07!important;}
+body.lm .slabel{color:#2563eb;}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important;}}
+</style>
+</head>
+<body>
+<button id="ttheme" onclick="toggleTheme()" title="Переключить тему">🌙</button>
+<div class="mouse-spotlight" style="position:fixed;inset:0;z-index:99;pointer-events:none;"></div>
+<div class="deck">
+
+<!-- ═══════ СЛАЙД 1: ТИТУЛЬНЫЙ ═══════ -->
+<div class="slide active" data-slide="1">
+  <div style="position:absolute;inset:0;z-index:0;background:url('https://agi-prod-file-upload-public-main-use1.s3.amazonaws.com/6a5d9718-211f-424e-81f6-b206afe104aa') center/cover no-repeat;"></div>
+  <div class="s1overlay" style="background:rgba(5,10,25,0.72);"></div>
+  <div class="gradient-mesh" style="z-index:0;">
+    <div class="blob" style="width:420px;height:420px;top:-100px;right:-90px;background:#3b8ff5;opacity:0.16;"></div>
+    <div class="blob" style="width:280px;height:280px;bottom:-80px;left:-60px;background:#22d3ee;opacity:0.12;"></div>
+  </div>
+  <canvas class="particle-canvas" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;"></canvas>
+  <div class="content text-center">
+    <div style="font-size:clamp(3rem,7vw,5.5rem);margin-bottom:0.4rem;animation:float 3.5s ease-in-out infinite;" class="reveal">🏢</div>
+    <div class="reveal" style="font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.18em;color:#5a7a99;margin-bottom:0.5rem;">ПАО «ТАТТЕЛЕКОМ» · Проект 226/23 · Казань, 2025</div>
+    <h1 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(2rem,5.5vw,4rem);font-weight:900;background:linear-gradient(135deg,#3b8ff5,#22d3ee,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.15;margin:0.4rem 0 0;">Проектное решение по<br>инженерному комплексу ЦОД</h1>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: АРХИТЕКТУРА ЦОД ═══════ -->
+<div class="slide" data-slide="2">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:320px;height:320px;top:-70px;right:-60px;background:#3b8ff5;opacity:0.08;"></div>
+    <div class="blob" style="width:220px;height:220px;bottom:-50px;left:-40px;background:#22d3ee;opacity:0.06;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">🏗️ Раздел 01</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.5rem,3vw,2.2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">Архитектурная схема ЦОД</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;" class="reveal">
+
+      <div class="gc">
+        <div style="font-size:0.72rem;font-weight:700;color:#3b8ff5;margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.06em;">🗄️ Машинные залы</div>
+        <div style="display:flex;flex-direction:column;gap:0.28rem;font-size:0.74rem;color:#a8bdd4;">
+          <div>• 4 зала · суммарная нагрузка 4 МВт (по 1000 кВт каждый)</div>
+          <div>• Rack C3Solution 42U · 600×1200 мм · 10 кВт · 1500 кг</div>
+          <div>• AC 1200×300 мм · 30 кВт · 200 кг</div>
+                  </div>
+      </div>
+    </div>
+    <div class="bdc reveal" style="margin-top:0.65rem;gap:0.25rem;">
+      <div class="bdr" style="justify-content:center;gap:0.5rem;width:100%;">
+        <div class="bdb bdb-b" style="min-width:130px;">ГРЩ / АВР<br><span style="font-size:0.6rem;font-weight:400;">2 ввода 0,4 кВ</span></div>
+        <div class="bda" style="width:auto;font-size:1.2rem;">↑</div>
+        <div class="bdb bdg" style="min-width:130px;">ИБП → PDU<br><span style="font-size:0.6rem;font-weight:400;">Питание стоек</span></div>
+      </div>
+      <div class="bda">▼ Сети / СКС</div>
+      <div class="bdr" style="justify-content:center;gap:0.45rem;width:100%;">
+        <div class="bdb bdc2" style="min-width:112px;">Зал 1</div>
+        <div class="bdb bdc2" style="min-width:112px;">Зал 2</div>
+        <div class="bdb bdc2" style="min-width:112px;">Зал 3</div>
+        <div class="bdb bdc2" style="min-width:112px;">Зал 4</div>
+      </div>
+      <div class="bda">▼ Безопасность</div>
+      <div class="bdr" style="justify-content:center;gap:0.45rem;width:100%;">
+        <div class="bdb bdp" style="min-width:112px;">СКУД · Sigur</div>
+        <div class="bdb bdrr" style="min-width:112px;">СПС · Рубеж</div>
+        <div class="bdb bdo" style="min-width:112px;">САПТ · АГПТ</div>
+        <div class="bdb bdb-b" style="min-width:112px;">СОТ · TRASSIR</div>
+      </div>
+    </div>
+    <div class="reveal" style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+      <span class="tag tag-g">✓ Tier III+ модульность</span>
+      <span class="tag tag-b">⚙ Горячий/холодный коридор</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: ТХ ═══════ -->
+<div class="slide" data-slide="3">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#6366f1;opacity:0.08;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-45px;left:-35px;background:#8b5cf6;opacity:0.06;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">⚙️ Раздел 02</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">ТХ — Монтажные конструктивы</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#6366f1;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.28rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① Шкаф C3Solution Major 42U · 600×1200 мм</li>
+            <li>② Фальшпол CaSO 36 Interfloor · 600×600 мм</li>
+            <li>③ Кабельный лоток DKC 150×50 мм</li>
+            <li>④ Горячий/холодный коридор — изоляция воздуха</li>
+            <li>⑤ Нагрузка фальшпола ≤ 1100 кг/м² (уровень 0,000)</li>
+            <li>⑥ Фальшпол + лотки: h=600, стойки h=300 мм</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#22d3ee;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.25rem;font-size:0.76rem;color:#a8bdd4;">
+            <li>→ Стандарт 19" / 42U — совместимость любых вендоров</li>
+            <li>→ Фальшпол CaSO — ударопрочный, огнестойкий</li>
+            <li>→ Подъёмник Krause 7-ступ. — безопасная установка</li>
+            <li>→ Резервирование шкафов: 2 ряда по 10 стоек на зал</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#6366f1;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">📐 Схема стойки / фальшпола</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb bdb-b" style="width:90%;font-size:0.73rem;">C3Solution Major 42U · 600×1200 мм<br><span style="font-size:0.61rem;font-weight:400;">10 кВт / 1500 кг / PDU 2 шт.</span></div>
+          <div class="bda">▼ крепление</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdc2" style="flex:1;">Лоток DKC<br>150×50 мм</div>
+            <div class="bdb bdg" style="flex:1;">Фальшпол CaSO36<br>h=600 мм</div>
+          </div>
+          <div class="bda">▼</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdo" style="flex:1;">Горячий коридор<br>(выход +Т)</div>
+            <div class="bdb bdp" style="flex:1;">Холодный коридор<br>(подача +Т)</div>
+          </div>
+          <div class="bda">▼ воздухообмен</div>
+          <div class="bdb bdg" style="width:90%;font-size:0.72rem;">Прецизионный кондиционер AC 30 кВт · 1200×300 мм</div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ Стандарт 19"</span>
+          <span class="tag tag-b">⚙ Модульность</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: СКС ═══════ -->
+<div class="slide" data-slide="4">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#22d3ee;opacity:0.08;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#3b8ff5;opacity:0.06;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">🔌 Раздел 03</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СКС — Структурированная кабельная сеть</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#22d3ee;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① UUTP Cat.6 LSZH 4×2×23/1 — 1837 м</li>
+            <li>② ОКБ SM G.657.A1 LSZH 12 вол. — 110 м</li>
+            <li>③ Кросс NSGate NSBox-4662H (4662 порта)</li>
+            <li>④ Патч-панели 24LC Patchwork · 1U</li>
+            <li>⑤ RJ-45 Cat.6 вилки Hyperline · ≥100 шт.</li>
+            <li>⑥ Лотки 150×50 мм · 50×150 мм · угловые</li>
+            <li>⑦ Кабель-коммуникации: СКУД, ДГУ, IP-камеры</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#3b8ff5;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.75rem;color:#a8bdd4;">
+            <li>→ LSZH изоляция — безопасность при пожаре</li>
+            <li>→ Cat.6 — пропускная способность до 10 Гбит/с</li>
+            <li>→ SM G.657.A1 — устойчив к изгибам</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#22d3ee;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🌐 Схема СКС</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb bdc2" style="width:90%;font-size:0.73rem;">NSGate NSBox-4662H (MDF/IDF)<br><span style="font-size:0.61rem;font-weight:400;">Главный распределительный узел</span></div>
+          <div class="bda">▼ SM G.657.A1 | 110 м</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdb-b" style="flex:1;">MMR 1<br>Патч-панели 24LC</div>
+            <div class="bdb bdb-b" style="flex:1;">MMR 2<br>Патч-панели 24LC</div>
+          </div>
+          <div class="bda">▼ UUTP Cat.6 | 1837 м</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdo" style="flex:1;">Залы 1–2</div>
+            <div class="bdb bdo" style="flex:1;">Залы 3–4</div>
+            <div class="bdb bdp" style="flex:1;">Шкаф ДГУ<br>7R1.5</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ Cat.6 / LSZH</span>
+          <span class="tag tag-b">⚙ NSGate NSBox</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: САПТ ═══════ -->
+<div class="slide" data-slide="5">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#f97316;opacity:0.09;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#ef4444;opacity:0.07;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">🔥 Раздел 04</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">САПТ — Система автоматического пожаротушения</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#f97316;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① АГПТ — газовое пожаротушение НПО ПАС</li>
+            <li>② Зал 1: 7 ×140 л · масса 1162 кг ингибитора</li>
+            <li>③ Зал 2: 7 ×140 л · масса 1141 кг ингибитора</li>
+            <li>④ Зал 3 и 4: аналогично залу 2</li>
+            <li>⑤ ААПТ (аэрозоль) + ТРВ (тонкораспылённая вода)</li>
+            <li>⑥ Кабели ФРХФ 1×2×0,5 · 4461 м</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#22c55e;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.75rem;color:#a8bdd4;">
+            <li>→ Газ не повреждает ИТ-оборудование при срабатывании</li>
+            <li>→ Время подачи — 10 с; концентрация ≥ нормативной</li>
+            <li>→ Независимое управление по каждому залу</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#f97316;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🧯 Схема АГПТ</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb bdo" style="width:90%;font-size:0.73rem;">ППКОП «Рубеж» · Командный прибор САПТ</div>
+          <div class="bda">▼ RS-485</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdrr" style="flex:1;">Зал 1<br>АГПТ 1162 кг</div>
+            <div class="bdb bdrr" style="flex:1;">Зал 2<br>АГПТ 1141 кг</div>
+            <div class="bdb bdrr" style="flex:1;">Зал 3–4<br>АГПТ ×2</div>
+          </div>
+          <div class="bda">▼ дублирование</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdp" style="flex:1;">ААПТ<br>аэрозоль</div>
+            <div class="bdb bdb-b" style="flex:1;">ТРВ<br>тонкораспыл.</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ Газ = безопасно для ИТ</span>
+          <span class="tag tag-b">⚙ 10 с подача</span>
+          <span class="tag tag-r">⚠ Давление в помещении</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: СПС + СРОП ═══════ -->
+<div class="slide" data-slide="6">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#ef4444;opacity:0.09;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#f97316;opacity:0.06;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">🚨 Раздел 05</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СПС + СРОП — Пожарная сигнализация</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#ef4444;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы СПС</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① ППКОП «Рубеж» — адресный прибор</li>
+            <li>② 26 ЗКСПС — зон контроля СПС</li>
+            <li>③ Дымовые ИП серии «Рубеж» точечные</li>
+            <li>④ Ручные извещатели (ИПР) на путях эвакуации</li>
+            <li>⑤ СОУЭ — звуковое/световое оповещение</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#f97316;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы СРОП</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① Аспирационные извещатели — 4 зоны</li>
+            <li>② Пробоотборные трубки в пространстве фальшпола</li>
+            <li>③ Раннее обнаружение задымления</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#ef4444;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🔴 Схема СПС + СРОП</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb bdrr" style="width:90%;font-size:0.73rem;">ППКОП «Рубеж» · 26 ЗКСПС</div>
+          <div class="bda">▼ шлейфы</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdo" style="flex:1;">Дымовые ИП<br>Точечные</div>
+            <div class="bdb bdo" style="flex:1;">ИПР<br>Ручные</div>
+          </div>
+          <div class="bda">▼ параллельно</div>
+          <div class="bdb bdp" style="width:90%;font-size:0.72rem;">СРОП: Аспирационные извещ. · 4 зоны<br><span style="font-size:0.61rem;font-weight:400;">Фальшпол + межпотолочное</span></div>
+          <div class="bda">▼ по срабатыванию</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdg" style="flex:1;">СОУЭ<br>Оповещение</div>
+            <div class="bdb bdrr" style="flex:1;">САПТ<br>Пуск тушения</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ Раннее обнаружение СРОП</span>
+          <span class="tag tag-b">⚙ 26 ЗКСПС</span>
+          <span class="tag tag-r">⚠ Ложное срабатывание</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: СКУД ═══════ -->
+<div class="slide" data-slide="7">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#8b5cf6;opacity:0.09;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#6366f1;opacity:0.07;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">🔒 Раздел 06</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СКУД — Система контроля и управления доступом</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#8b5cf6;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① Sigur Platform — программный сервер</li>
+            <li>② Контроллеры E510 Sigur — 25 шт.</li>
+            <li>③ Считыватели PW-mini Multi BLE v.2 — 87 шт.</li>
+            <li>④ Электромагн. замки ML-295K Accordtec — 48 шт.</li>
+            <li>⑤ Кнопки выхода ST-EX141 Smartec — 7 шт.</li>
+            <li>⑥ ИБП DTM1212 Delta 3,8 Ач — 48 шт.</li>
+            <li>⑦ 47 точек прохода (этажи 0,000 и 4,200 + 7R1.5)</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#22c55e;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.75rem;color:#a8bdd4;">
+            <li>→ BLE Multi считыватель — Bluetooth + Proximity</li>
+            <li>→ Интеграция с СПС «Рубеж» по RS-485</li>
+            <li>→ ИБП на каждый контроллер — работа при АВР</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#8b5cf6;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🔐 Схема СКУД</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb bdp" style="width:90%;font-size:0.73rem;">Sigur Platform (сервер) · IP-сеть</div>
+          <div class="bda">▼ Ethernet</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdp" style="flex:1;">E510 ×25<br>Контроллеры</div>
+            <div class="bdb bdb-b" style="flex:1;">E2-lite<br>ДГУ шкаф</div>
+          </div>
+          <div class="bda">▼ Wiegand / RS-485</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdc2" style="flex:1;">PW-mini BLE<br>×87 считывателей</div>
+            <div class="bdb bdg" style="flex:1;">ML-295K<br>×48 замков</div>
+          </div>
+          <div class="bda">▼ интеграция</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdrr" style="flex:1;">СПС Рубеж<br>пожар→блок.</div>
+            <div class="bdb bdo" style="flex:1;">ИБП DTM1212<br>резерв питания</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ 47 точек прохода</span>
+          <span class="tag tag-b">⚙ BLE+Prox</span>
+          <span class="tag tag-r">⚠ Зависимость от ПО Sigur</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: СОТ ═══════ -->
+<div class="slide" data-slide="8">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#22c55e;opacity:0.08;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#3b8ff5;opacity:0.06;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">📷 Раздел 07</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СОТ — Система охранного телевидения</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#22c55e;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① 194 IP-камеры TRASSIR TR-D2/D3 серий</li>
+            <li>② TR-D3221WDIR3 v3 · 2,8 мм фикс. · H.265</li>
+            <li>③ NVR TRASSIR NeuroStation CT1 — 4 шт.</li>
+            <li>④ HDD WD102PURP 10 ТБ SATA · 7200 об/мин</li>
+            <li>⑤ Итого хранилище: 200 ТБ</li>
+            <li>⑥ UUTP Cat.6 · 260 м + PoE от свитчей</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#3b8ff5;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.75rem;color:#a8bdd4;">
+            <li>→ H.265 — экономия 50% хранилища vs H.264</li>
+            <li>→ PoE — без отдельного питания камер</li>
+            <li>→ NeuroStation — видеоаналитика с ИИ</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#22c55e;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🎥 Схема СОТ</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb bdg" style="width:90%;font-size:0.73rem;">194 × IP-камера TRASSIR<br><span style="font-size:0.61rem;font-weight:400;">TR-D3221WDIR3 · 1080p · H.265 · PoE</span></div>
+          <div class="bda">▼ UUTP Cat.6 / PoE</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdc2" style="flex:1;">Switch PoE<br>Зал 1–2</div>
+            <div class="bdb bdc2" style="flex:1;">Switch PoE<br>Зал 3–4</div>
+          </div>
+          <div class="bda">▼ IP-сеть</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdg" style="flex:1;">NVR NeuroStation CT1 × 4</div>
+            <div class="bdb bdo" style="flex:1;">HDD 10ТБ × 20<br>= 200 ТБ</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ 194 камеры</span>
+          <span class="tag tag-b">⚙ H.265 + ИИ</span>
+          <span class="tag tag-r">⚠ Нагрузка на HDD</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: ОС ═══════ -->
+<div class="slide" data-slide="9">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#eab308;opacity:0.09;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#f97316;opacity:0.06;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">🛡️ Раздел 08</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">ОС — Охранная сигнализация</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#eab308;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① ППКОП «Рубеж» — центральный прибор</li>
+            <li>② МКИ (магнито-контактные извещатели) — 102 шт.</li>
+            <li>③ ОИК (объёмные ИК-извещатели) — 52 шт.</li>
+            <li>④ Тревожные кнопки — периметр здания</li>
+            <li>⑤ Интеграция СКУД Sigur по RS-485</li>
+            <li>⑥ Выход на пульт ПЦО (GSM/IP)</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#22c55e;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.75rem;color:#a8bdd4;">
+            <li>→ Двойная защита: МКИ + объёмный ИК</li>
+            <li>→ Автоблокировка СКУД при тревоге</li>
+            <li>→ Передача тревоги на ПЦО ≤ 30 с</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#eab308;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🛡️ Схема ОС + зоны охраны</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdb" style="width:90%;font-size:0.73rem;border-color:rgba(234,179,8,.4);background:rgba(234,179,8,.1);color:#fde68a;">ППКОП «Рубеж» · Центральный прибор</div>
+          <div class="bda">▼ RS-485</div>
+          <div style="width:90%;border:1.5px solid rgba(34,197,94,0.3);border-radius:8px;padding:0.45rem 0.65rem;background:rgba(34,197,94,0.07);">
+            <div style="font-size:0.7rem;font-weight:700;color:#86efac;margin-bottom:0.28rem;">ШС1 · Периметр здания</div>
+            <div class="bdr" style="gap:0.3rem;">
+              <div class="bdb bdg" style="font-size:0.65rem;flex:1;">МКИ ×28</div>
+              <div class="bdb bdc2" style="font-size:0.65rem;flex:1;">Кнопки тревоги</div>
+            </div>
+          </div>
+          <div style="width:90%;border:1.5px solid rgba(59,130,246,0.3);border-radius:8px;padding:0.45rem 0.65rem;background:rgba(59,130,246,0.07);">
+            <div style="font-size:0.7rem;font-weight:700;color:#93c5fd;margin-bottom:0.28rem;">ШС2 · Залы 1–2 (0,000)</div>
+            <div class="bdr" style="gap:0.3rem;">
+              <div class="bdb bdb-b" style="font-size:0.65rem;flex:1;">МКИ ×38</div>
+              <div class="bdb bdb-b" style="font-size:0.65rem;flex:1;">ОИК ×20</div>
+            </div>
+          </div>
+          <div style="width:90%;border:1.5px solid rgba(139,92,246,0.3);border-radius:8px;padding:0.45rem 0.65rem;background:rgba(139,92,246,0.07);">
+            <div style="font-size:0.7rem;font-weight:700;color:#c4b5fd;margin-bottom:0.28rem;">ШС3 · Залы 3–4 (4,200)</div>
+            <div class="bdr" style="gap:0.3rem;">
+              <div class="bdb bdp" style="font-size:0.65rem;flex:1;">МКИ ×36</div>
+              <div class="bdb bdp" style="font-size:0.65rem;flex:1;">ОИК ×32</div>
+            </div>
+          </div>
+          <div class="bda">▼ Интеграция</div>
+          <div class="bdr" style="justify-content:center;gap:0.35rem;width:90%;">
+            <div class="bdb bdp" style="font-size:0.68rem;flex:1;">СКУД Sigur</div>
+            <div class="bdb bdrr" style="font-size:0.68rem;flex:1;">СПС Рубеж</div>
+            <div class="bdb bdo" style="font-size:0.68rem;flex:1;">ПЦО GSM/IP</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">102 МКИ</span>
+          <span class="tag tag-g">52 ОИК</span>
+          <span class="tag tag-b">⚙ Интеграция СКУД</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: ДГУ / ПИТАНИЕ ═══════ -->
+<div class="slide" data-slide="10">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:300px;height:300px;top:-60px;right:-50px;background:#3b8ff5;opacity:0.09;"></div>
+    <div class="blob" style="width:200px;height:200px;bottom:-40px;left:-35px;background:#6366f1;opacity:0.07;"></div>
+  </div>
+  <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;"></canvas>
+  <div class="content">
+    <div class="slabel reveal">⚡ Раздел 09</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">ДГУ / Электроснабжение</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#3b8ff5;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.26rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① 4 ДГУ дизельных — резервирование N+1</li>
+            <li>② 2 независимых источника питания + АВР (автопереключение)</li>
+            <li>③ ИБП шкафные — резервирование серверных шкафов N+1</li>
+            <li>④ СКУД ДГУ: Sigur E2-lite + ИБП UPS12V36W-5</li>
+            <li>⑤ СКС ДГУ: UUTP Cat.6 LSZH · шкаф 7R1.5</li>
+            <li>⑥ Видеонаблюдение: 8 IP-камер · HDD 10 ТБ</li>
+            <li>⑦ Время запуска ДГУ — ≤ 15 с, автоматический старт по АВР</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#3b8ff5;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">⚡ Схема электроснабжения</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdo" style="flex:1;">ДГУ 1</div>
+            <div class="bdb bdo" style="flex:1;">ДГУ 2</div>
+            <div class="bdb bdo" style="flex:1;">ДГУ 3</div>
+            <div class="bdb bdo" style="flex:1;">ДГУ 4 (резерв)</div>
+          </div>
+          <div class="bda">▼ АВР ≤ 15 с</div>
+          <div class="bdb bdb-b" style="width:90%;font-size:0.73rem;">ГРЩ · 2 независимых ввода 0,4 кВ<br><span style="font-size:0.61rem;font-weight:400;">Секционирование + переключение</span></div>
+          <div class="bda">▼</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdg" style="flex:1;">ИБП шкафной<br>Залы 1–2</div>
+            <div class="bdb bdg" style="flex:1;">ИБП шкафной<br>Залы 3–4</div>
+          </div>
+          <div class="bda">▼</div>
+          <div class="bdr" style="justify-content:center;gap:0.4rem;width:100%;">
+            <div class="bdb bdc2" style="flex:1;">PDU в стойках<br>10 кВт/шкаф</div>
+            <div class="bdb bdp" style="flex:1;">Sigur E2-lite<br>СКУД ДГУ</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ N+1 бесперебойность</span>
+          <span class="tag tag-b">⚙ АВР ≤15 с</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════ СЛАЙД 2: СТК — ОБЗОР ═══════ -->
+<div class="slide" data-slide="11">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:340px;height:340px;top:-70px;right:-60px;background:#06b6d4;opacity:0.1;"></div>
+    <div class="blob" style="width:220px;height:220px;bottom:-50px;left:-40px;background:#3b8ff5;opacity:0.07;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">❄️ Раздел 10</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СТК — Система технологического кондиционирования</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#06b6d4;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">📦 Состав системы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.28rem;font-size:0.78rem;color:#a8bdd4;">
+            <li>① Прецизионные кондиционеры AC 1200×300 мм · 30 кВт</li>
+            <li>② Расстановка по принципу «холодный коридор» (Cold Aisle)</li>
+            <li>③ Фреоновая система: чиллер + внутренние блоки (DX)</li>
+            <li>④ Резервирование по схеме N+1 для каждого зала</li>
+            <li>⑤ Мониторинг T/RH — сенсоры на входе и выходе стоек</li>
+            <li>⑥ Поддержание T = +18…+24 °C, RH = 40–60%</li>
+            <li>⑦ Free Cooling при температуре наружного воздуха &lt; +10 °C</li>
+          </ul>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.75rem;font-weight:700;color:#22c55e;margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.06em;">✅ Принятые решения</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.75rem;color:#a8bdd4;">
+            <li>→ Прецизионный кондиционер — точность ±1 °C, ±5% RH</li>
+            <li>→ Горячий/холодный коридор — целевой PUE &lt; 1,5</li>
+            <li>→ Централизованный BMS-мониторинг в режиме 24/7</li>
+            <li>→ Free Cooling снижает энергозатраты до 40% в холодный сезон</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#06b6d4;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">❄️ Принципиальная схема охлаждения</div>
+        <div class="bdc" style="gap:0.22rem;">
+          <div class="bdr" style="justify-content:center;gap:0.35rem;width:100%;">
+            <div class="bdb bdc2" style="flex:1;font-size:0.68rem;">Чиллер<br>наружный</div>
+            <div class="bdb bdb-b" style="flex:1;font-size:0.68rem;">Free Cooling<br>экономайзер</div>
+          </div>
+          <div class="bda">▼ фреон / хладоноситель</div>
+          <div class="bdb bdc2" style="width:90%;font-size:0.72rem;">Гидромодуль / коллектор · 2 контура</div>
+          <div class="bda">▼</div>
+          <div class="bdr" style="justify-content:center;gap:0.35rem;width:100%;">
+            <div class="bdb bdo" style="flex:1;font-size:0.65rem;">AC зал 1<br>1000 кВт</div>
+            <div class="bdb bdo" style="flex:1;font-size:0.65rem;">AC зал 2<br>1000 кВт</div>
+            <div class="bdb bdo" style="flex:1;font-size:0.65rem;">AC зал 3<br>1000 кВт</div>
+            <div class="bdb bdo" style="flex:1;font-size:0.65rem;">AC зал 4<br>1000 кВт</div>
+          </div>
+          <div class="bda">▼ подача +18 °C / возврат +24 °C · 1000 кВт/зал</div>
+          <div class="bdr" style="justify-content:center;gap:0.35rem;width:90%;">
+            <div class="bdb bdg" style="flex:1;font-size:0.65rem;">Холодный коридор ← подача</div>
+            <div class="bdb bdrr" style="flex:1;font-size:0.65rem;">Горячий коридор → возврат</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-b">❄️ 30 кВт / блок AC</span>
+          <span class="tag tag-g">✓ N+1 резерв</span>
+          <span class="tag tag-r">⚠ Утечка хладагента</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: СТК — ВОЗДУХОРАСПРЕДЕЛЕНИЕ ═══════ -->
+<div class="slide" data-slide="12">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:320px;height:320px;top:-65px;right:-55px;background:#06b6d4;opacity:0.09;"></div>
+    <div class="blob" style="width:210px;height:210px;bottom:-45px;left:-38px;background:#22d3ee;opacity:0.07;"></div>
+  </div>
+  <div class="content">
+    <div class="slabel reveal">❄️ Раздел 10.2</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СТК — Воздухораспределение по машинным залам</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.72rem;font-weight:700;color:#22d3ee;margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.06em;">📐 Схема горячего/холодного коридора</div>
+          <div style="background:rgba(6,182,212,0.04);border:1px solid rgba(6,182,212,0.25);border-radius:8px;padding:0.5rem 0.6rem;display:flex;flex-direction:column;gap:0;">
+            <!-- Ряды стоек A+B -->
+            <div style="display:flex;gap:3px;justify-content:center;margin-bottom:2px;">
+              <div style="flex:1;background:rgba(100,116,139,0.25);border:1px solid rgba(100,116,139,0.4);border-radius:4px;text-align:center;font-size:0.58rem;color:#94a3b8;padding:3px 0;">Ряд A&nbsp;[R][R][R][R]</div>
+              <div style="flex:1;background:rgba(100,116,139,0.25);border:1px solid rgba(100,116,139,0.4);border-radius:4px;text-align:center;font-size:0.58rem;color:#94a3b8;padding:3px 0;">Ряд B&nbsp;[R][R][R][R]</div>
+            </div>
+            <!-- Холодный коридор -->
+            <div style="background:rgba(6,182,212,0.15);border:1px solid rgba(6,182,212,0.5);border-radius:4px;text-align:center;padding:4px 0;margin-bottom:2px;">
+              <div style="font-size:0.65rem;font-weight:700;color:#22d3ee;letter-spacing:0.04em;">🔵 ХОЛОДНЫЙ КОРИДОР 🔵</div>
+              <div style="font-size:0.58rem;color:#67e8f9;">↑ подача AC · +18 °C · 100 блоков × 10 кВт</div>
+            </div>
+            <!-- Ряды стоек C+D -->
+            <div style="display:flex;gap:3px;justify-content:center;margin-bottom:2px;">
+              <div style="flex:1;background:rgba(100,116,139,0.25);border:1px solid rgba(100,116,139,0.4);border-radius:4px;text-align:center;font-size:0.58rem;color:#94a3b8;padding:3px 0;">Ряд C&nbsp;[R][R][R][R]</div>
+              <div style="flex:1;background:rgba(100,116,139,0.25);border:1px solid rgba(100,116,139,0.4);border-radius:4px;text-align:center;font-size:0.58rem;color:#94a3b8;padding:3px 0;">Ряд D&nbsp;[R][R][R][R]</div>
+            </div>
+            <!-- Горячий коридор -->
+            <div style="background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.4);border-radius:4px;text-align:center;padding:4px 0;margin-bottom:4px;">
+              <div style="font-size:0.65rem;font-weight:700;color:#fca5a5;letter-spacing:0.04em;">🔴 ГОРЯЧИЙ КОРИДОР 🔴</div>
+              <div style="font-size:0.58rem;color:#fca5a5;">↓ возврат воздуха · +24…+35 °C</div>
+            </div>
+            <div style="font-size:0.58rem;color:#64748b;text-align:center;">R = Rack 10 кВт/шт · 1000 кВт/зал = 100 стоек</div>
+          </div>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.72rem;font-weight:700;color:#06b6d4;margin-bottom:0.35rem;text-transform:uppercase;">📊 Нагрузка по залам</div>
+          <div style="display:flex;flex-direction:column;gap:0.3rem;">
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <span style="font-size:0.67rem;color:#a8bdd4;min-width:72px;">Зал 1</span>
+              <div style="flex:1;height:9px;background:rgba(255,255,255,0.07);border-radius:5px;overflow:hidden;"><div style="height:100%;width:100%;background:linear-gradient(90deg,#06b6d4,#22d3ee);border-radius:5px;"></div></div>
+              <span style="font-size:0.67rem;color:#67e8f9;">1000 кВт</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <span style="font-size:0.67rem;color:#a8bdd4;min-width:72px;">Зал 2</span>
+              <div style="flex:1;height:9px;background:rgba(255,255,255,0.07);border-radius:5px;overflow:hidden;"><div style="height:100%;width:100%;background:linear-gradient(90deg,#3b8ff5,#06b6d4);border-radius:5px;"></div></div>
+              <span style="font-size:0.67rem;color:#67e8f9;">1000 кВт</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <span style="font-size:0.67rem;color:#a8bdd4;min-width:72px;">Зал 3</span>
+              <div style="flex:1;height:9px;background:rgba(255,255,255,0.07);border-radius:5px;overflow:hidden;"><div style="height:100%;width:100%;background:linear-gradient(90deg,#f97316,#ef4444);border-radius:5px;"></div></div>
+              <span style="font-size:0.67rem;color:#86efac;">1000 кВт</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+              <span style="font-size:0.67rem;color:#a8bdd4;min-width:72px;">Зал 4</span>
+              <div style="flex:1;height:9px;background:rgba(255,255,255,0.07);border-radius:5px;overflow:hidden;"><div style="height:100%;width:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);border-radius:5px;"></div></div>
+              <span style="font-size:0.67rem;color:#c4b5fd;">1000 кВт</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#22d3ee;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">🌡️ Параметры среды и расчёт AC</div>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;">
+          <div class="gc">
+            <div style="font-size:0.7rem;font-weight:700;color:#06b6d4;margin-bottom:0.28rem;">🔵 Холодный коридор (подача)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.28rem;font-size:0.71rem;color:#a8bdd4;">
+              <div>Температура подачи</div><div style="color:#67e8f9;font-weight:600;">+18 °C</div>
+              <div>Влажность RH</div><div style="color:#67e8f9;font-weight:600;">40–55%</div>
+              <div>Скорость потока</div><div style="color:#67e8f9;font-weight:600;">0,5–1,5 м/с</div>
+            </div>
+          </div>
+          <div class="gc">
+            <div style="font-size:0.7rem;font-weight:700;color:#ef4444;margin-bottom:0.28rem;">🔴 Горячий коридор (возврат)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.28rem;font-size:0.71rem;color:#a8bdd4;">
+              <div>Температура возврата</div><div style="color:#fca5a5;font-weight:600;">+24…+35 °C</div>
+              <div>Изоляция коридора</div><div style="color:#fca5a5;font-weight:600;">Перегородки + навесы</div>
+              <div>ΔT коридоров</div><div style="color:#fca5a5;font-weight:600;">≤ 15 °C</div>
+            </div>
+          </div>
+          <div class="gc">
+            <div style="font-size:0.7rem;font-weight:700;color:#22c55e;margin-bottom:0.28rem;">⚡ Расчёт числа AC-блоков</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.28rem;font-size:0.71rem;color:#a8bdd4;">
+              <div>Мощность 1 AC</div><div style="color:#86efac;font-weight:600;">30 кВт</div>
+              <div>Зал 3 (1000 кВт)</div><div style="color:#86efac;font-weight:600;">34 шт. (N+1 = 35)</div>
+              <div>Зал 2 (1000 кВт)</div><div style="color:#86efac;font-weight:600;">34 шт. (N+1 = 35)</div>
+              <div>PUE расчётный</div><div style="color:#86efac;font-weight:600;">&lt; 1,5</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-b">T +18/+24 °C</span>
+          <span class="tag tag-g">✓ Коридоры изолированы</span>
+          <span class="tag tag-r">⚠ PUE растёт при малой нагрузке</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ СЛАЙД 2: СТК — ХОЛОДОСНАБЖЕНИЕ И МОНИТОРИНГ ═══════ -->
+<div class="slide" data-slide="13">
+  <div class="gradient-mesh">
+    <div class="blob" style="width:350px;height:350px;top:-80px;right:-65px;background:#06b6d4;opacity:0.1;"></div>
+    <div class="blob" style="width:230px;height:230px;bottom:-55px;left:-45px;background:#6366f1;opacity:0.07;"></div>
+  </div>
+  <canvas class="particle-canvas-ambient" style="position:absolute;inset:0;z-index:1;width:100%;height:100%;"></canvas>
+  <div class="content">
+    <div class="slabel reveal">❄️ Раздел 10.3</div>
+    <h2 class="reveal" style="font-family:'Playfair Display',serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:700;margin:0 0 0.8rem;color:#e8f1ff;">СТК — Холодоснабжение, резервирование и BMS-мониторинг</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.7rem;">
+      <div>
+        <div class="gc reveal" style="margin-bottom:0.6rem;">
+          <div style="font-size:0.75rem;font-weight:700;color:#06b6d4;margin-bottom:0.45rem;text-transform:uppercase;letter-spacing:0.06em;">🏗️ Схема холодоснабжения N+1</div>
+          <div class="bdc" style="gap:0.2rem;">
+            <div class="bdr" style="justify-content:center;gap:0.35rem;width:100%;">
+              <div class="bdb bdc2" style="flex:1;font-size:0.67rem;">Чиллер А<br>(рабочий)</div>
+              <div class="bdb bdc2" style="flex:1;font-size:0.67rem;">Чиллер Б<br>(резервный N+1)</div>
+            </div>
+            <div class="bda">▼ хладоноситель (гликоль / фреон)</div>
+            <div class="bdb bdb-b" style="width:90%;font-size:0.67rem;">Насосная станция · клапаны · байпас</div>
+            <div class="bda">▼ распределительный коллектор</div>
+            <div class="bdr" style="justify-content:center;gap:0.3rem;width:100%;">
+              <div class="bdb bdo" style="flex:1;font-size:0.62rem;">Зал 1<br>1000 кВт</div>
+              <div class="bdb bdo" style="flex:1;font-size:0.62rem;">Зал 2<br>1000 кВт</div>
+              <div class="bdb bdo" style="flex:1;font-size:0.62rem;">Зал 3<br>1000 кВт</div>
+              <div class="bdb bdo" style="flex:1;font-size:0.62rem;">Зал 4<br>1000 кВт</div>
+            </div>
+            <div class="bda">▼ возврат тёплого хладоносителя</div>
+            <div class="bdr" style="justify-content:center;gap:0.35rem;width:90%;">
+              <div class="bdb bdg" style="flex:1;font-size:0.65rem;">Free Cooling<br>при T &lt; +10 °C</div>
+              <div class="bdb bdp" style="flex:1;font-size:0.65rem;">BMS-сигнал<br>авт. переключение</div>
+            </div>
+          </div>
+        </div>
+        <div class="gc reveal">
+          <div style="font-size:0.72rem;font-weight:700;color:#6366f1;margin-bottom:0.3rem;text-transform:uppercase;">⚠️ Риски и альтернативы</div>
+          <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.22rem;font-size:0.72rem;color:#a8bdd4;">
+            <li>⚠ Утечка R-410A — датчики газоанализа в каждом зале</li>
+            <li>⚠ Конденсат при перепадах T — дренажные лотки под фальшполом</li>
+            <li>Alt: жидкостное охлаждение стоек (CDU) при &gt;30 кВт/шкаф</li>
+            <li>Alt: адиабатическое охлаждение на крыше при высоких нагрузках</li>
+          </ul>
+        </div>
+      </div>
+      <div class="reveal">
+        <div style="font-size:0.72rem;color:#06b6d4;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;">📡 BMS — система управления зданием</div>
+        <div style="display:flex;flex-direction:column;gap:0.45rem;">
+          <div class="gc">
+            <div style="font-size:0.7rem;font-weight:700;color:#22d3ee;margin-bottom:0.28rem;">🌡️ Датчики и сигнализация</div>
+            <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.2rem;font-size:0.72rem;color:#a8bdd4;">
+              <li>• T/RH-датчики на входе и выходе каждой стойки</li>
+              <li>• Датчики протечки воды под фальшполом</li>
+              <li>• Сигнализация при T &gt; +27 °C / RH &gt; 65%</li>
+              <li>• Датчики газоанализа хладагента R-410A</li>
+            </ul>
+          </div>
+          <div class="gc">
+            <div style="font-size:0.7rem;font-weight:700;color:#3b8ff5;margin-bottom:0.28rem;">🖥️ Централизованное управление BMS</div>
+            <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:0.2rem;font-size:0.72rem;color:#a8bdd4;">
+              <li>• Мониторинг чиллеров + AC всех залов в реальном времени</li>
+              <li>• Удалённое управление уставками T и RH</li>
+              <li>• Автоматическое переключение на резервный чиллер</li>
+              <li>• Интеграция с ДГУ: снижение нагрузки AC при работе АВР</li>
+            </ul>
+          </div>
+          <div class="gc">
+            <div style="font-size:0.7rem;font-weight:700;color:#22c55e;margin-bottom:0.25rem;">📈 Целевые показатели эффективности</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.25rem;font-size:0.71rem;color:#a8bdd4;">
+              <div>PUE (целевой)</div><div style="color:#86efac;font-weight:600;">&lt; 1,5</div>
+              <div>Запас по мощности AC</div><div style="color:#86efac;font-weight:600;">N+1 (≥ 25%)</div>
+              <div>Автономность охлаждения</div><div style="color:#86efac;font-weight:600;">Пока работает ДГУ</div>
+              <div>Экономия Free Cooling</div><div style="color:#86efac;font-weight:600;">до 40% / год</div>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <span class="tag tag-g">✓ BMS 24/7</span>
+          <span class="tag tag-b">⚙ Free Cooling</span>
+          <span class="tag tag-r">⚠ Контроль протечек</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAVIGATION -->
+<div class="nav-controls">
+  <button class="nav-btn" onclick="changeSlide(-1)">&#8249;</button>
+  <div class="slide-dots" id="dots"></div>
+  <button class="nav-btn" onclick="changeSlide(1)">&#8250;</button>
+  <span class="slide-counter" id="counter">1 / 13</span>
+</div>
+
+<script>
+let current=1;
+const total=document.querySelectorAll('.slide').length;
+const dotsContainer=document.getElementById('dots');
+const counter=document.getElementById('counter');
+for(let i=1;i<=total;i++){const dot=document.createElement('div');dot.className='dot'+(i===1?' active':'');dot.onclick=()=>goToSlide(i);dotsContainer.appendChild(dot);}
+function goToSlide(n){const prev=document.querySelector('.slide.active');const next=document.querySelector('.slide[data-slide="'+n+'"]');if(prev)prev.classList.remove('active');if(next){next.classList.add('active');animateSlide(next);}current=n;updateNav();}
+function changeSlide(dir){let n=current+dir;if(n<1)n=total;if(n>total)n=1;goToSlide(n);}
+function updateNav(){document.querySelectorAll('.dot').forEach((d,i)=>{d.classList.toggle('active',i+1===current);});counter.textContent=current+' / '+total;}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();changeSlide(1);}if(e.key==='ArrowLeft'){e.preventDefault();changeSlide(-1);}});
+let touchStartX=0;
+document.addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX;});
+document.addEventListener('touchend',e=>{const diff=touchStartX-e.changedTouches[0].clientX;if(Math.abs(diff)>50)changeSlide(diff>0?1:-1);});
+function animateSlide(slide){slide.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transition='none';el.style.opacity='0';el.style.transform='translateY(18px)';el.offsetHeight;const delay=i*0.07;el.style.transition='opacity 0.32s ease '+delay+'s, transform 0.32s ease '+delay+'s';el.style.opacity='1';el.style.transform='translateY(0)';});}
+function toggleTheme(){const b=document.body;const btn=document.getElementById('ttheme');b.classList.toggle('lm');btn.textContent=b.classList.contains('lm')?'☀️':'🌙';}
+window.initParticles=function(canvas,options){if(!canvas)return;const ctx=canvas.getContext('2d');canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;const interactive=options.interactive!==false;const count=options.count||(interactive?55:18);let mx=-1000,my=-1000;const rgb='59,143,245';const[r,g,b]=[59,143,245];const particles=Array.from({length:count},()=>({x:Math.random()*canvas.width,y:Math.random()*canvas.height,vx:(Math.random()-0.5)*0.3,vy:(Math.random()-0.5)*0.3,size:Math.random()*2.2+0.7,alpha:Math.random()*0.3+0.08}));if(interactive){canvas.addEventListener('mousemove',e=>{const rect=canvas.getBoundingClientRect();mx=e.clientX-rect.left;my=e.clientY-rect.top;});canvas.addEventListener('mouseleave',()=>{mx=-1000;my=-1000;});}(function animate(){ctx.clearRect(0,0,canvas.width,canvas.height);particles.forEach(p=>{if(interactive){const dx=p.x-mx,dy=p.y-my,dist=Math.sqrt(dx*dx+dy*dy);if(dist<120){const force=(120-dist)/120*2;p.vx+=(dx/dist)*force*0.1;p.vy+=(dy/dist)*force*0.1;}}p.vx*=0.98;p.vy*=0.98;p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fillStyle='rgba('+r+','+g+','+b+','+p.alpha+')';ctx.fill();});requestAnimationFrame(animate);})();};
+document.querySelectorAll('.particle-canvas').forEach(c=>window.initParticles(c,{interactive:true,count:55}));
+document.querySelectorAll('.particle-canvas-ambient').forEach(c=>window.initParticles(c,{interactive:false,count:18}));
+document.addEventListener('mousemove',e=>{const s=document.querySelector('.mouse-spotlight');if(s)s.style.background='radial-gradient(600px circle at '+e.clientX+'px '+e.clientY+'px, rgba(59,143,245,0.06), transparent 40%)';});
+try{animateSlide(document.querySelector('.slide.active'));}catch(e){}
+</script>
+</body>
+</html>
